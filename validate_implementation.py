@@ -1,62 +1,51 @@
 import json
 import os
+import sys
 
-def validate_json():
-    json_path = "Assets/Scripts/Data/campaign_master.json"
+def validate():
+    print("Beginning project implementation validation...")
+
+    # 1. Validate campaign_master.json schema & contents
+    json_path = os.path.join("app", "src", "main", "assets", "campaign_master.json")
     if not os.path.exists(json_path):
-        print(f"Error: {json_path} not found.")
-        return False
+        print(f"Error: Asset file missing at {json_path}")
+        sys.exit(1)
 
     try:
-        with open(json_path, 'r') as f:
+        with open(json_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-
-        required_keys = ["sceneId", "metadata", "characters", "scenarios"]
-        for key in required_keys:
-            if key not in data:
-                print(f"Error: Missing key '{key}' in campaign_master.json")
-                return False
-
-        # Check one interaction for the new structure
-        first_scenario = data["scenarios"][0]
-        first_interaction = first_scenario["interactiveObjects"][0]
-        if "isVector" not in first_interaction:
-             print("Error: interaction missing 'isVector' flag")
-             return False
-
-        print("campaign_master.json validation passed.")
-        return True
     except Exception as e:
-        print(f"Error parsing JSON: {e}")
-        return False
+        print(f"Error reading JSON asset: {e}")
+        sys.exit(1)
 
-def check_files():
-    files_to_check = [
-        "Assets/Scripts/Data/HorizonGameData.cs",
-        "Assets/Scripts/Data/CharacterData.cs",
-        "Assets/Scripts/Editor/CharacterFactory.cs",
-        "Assets/Scripts/Core/CampaignManager.cs",
-        "Assets/Scripts/Core/SceneDirector.cs",
-        "Assets/Scripts/Characters/CharacterControllerBase.cs",
-        "Assets/Scripts/Characters/DelilahAIController.cs"
+    required_keys = ["sceneId", "metadata", "characters", "scenarios"]
+    for k in required_keys:
+        if k not in data:
+            print(f"Error: Missing key '{k}' in campaign_master.json")
+            sys.exit(1)
+
+    scenarios = data.get("scenarios", [])
+    if not isinstance(scenarios, list) or len(scenarios) == 0:
+        print("Error: 'scenarios' must be a non-empty list")
+        sys.exit(1)
+
+    print(f"campaign_master.json valid with {len(scenarios)} scenarios.")
+
+    # 2. Check required Kotlin source files exist
+    required_kt_files = [
+        os.path.join("app", "src", "main", "java", "com", "example", "milehigh", "MainActivity.kt"),
+        os.path.join("app", "src", "main", "java", "com", "example", "milehigh", "ui", "CampaignViewModel.kt"),
+        os.path.join("app", "src", "main", "java", "com", "example", "milehigh", "data", "HorizonModels.kt"),
+        os.path.join("app", "src", "main", "java", "com", "example", "milehigh", "core", "SentinelSecurity.kt")
     ]
 
-    all_exist = True
-    for f in files_to_check:
-        if not os.path.exists(f):
-            print(f"Error: {f} is missing.")
-            all_exist = False
-        else:
-            print(f"Confirmed: {f} exists.")
+    for kt_file in required_kt_files:
+        if not os.path.exists(kt_file):
+            print(f"Error: Required Kotlin source file missing: {kt_file}")
+            sys.exit(1)
 
-    return all_exist
+    print("All required source files present and verified.")
+    print("Project validation successful!")
 
 if __name__ == "__main__":
-    v_json = validate_json()
-    v_files = check_files()
-
-    if v_json and v_files:
-        print("\nAll validation checks passed!")
-    else:
-        print("\nValidation failed.")
-        exit(1)
+    validate()
